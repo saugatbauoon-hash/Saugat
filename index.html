@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Trading Interface</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0b0e11;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .trading-container {
+            background-color: #161a1e;
+            width: 100%;
+            max-width: 450px;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+        }
+
+        /* Screen 1: Input Setup */
+        #setup-screen {
+            display: block;
+        }
+
+        /* Direction Buttons (Fixed) */
+        .direction-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .btn-dir {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            opacity: 0.6;
+        }
+
+        .btn-up { background-color: #198754; }
+        .btn-down { background-color: #dc3545; }
+        
+        /* Selection Highlight */
+        .btn-up.selected { opacity: 1; border-color: #ffffff; box-shadow: 0 0 10px rgba(25, 135, 84, 0.5); }
+        .btn-down.selected { opacity: 1; border-color: #ffffff; box-shadow: 0 0 10px rgba(220, 53, 69, 0.5); }
+
+        /* Time Grid */
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .time-card {
+            background-color: #21262c;
+            border: 1px solid #2d343c;
+            border-radius: 8px;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .time-card.active {
+            border-color: #0dcaf0;
+            background-color: rgba(13, 202, 240, 0.08);
+        }
+
+        .time-val {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .time-ror {
+            font-size: 12px;
+            color: #848e9c;
+        }
+
+        /* Custom Warning Alert */
+        .warning-msg {
+            color: #dc3545;
+            font-size: 14px;
+            margin-bottom: 15px;
+            text-align: center;
+            background-color: rgba(220, 53, 69, 0.1);
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        /* Input Form */
+        .input-block {
+            background-color: #21262c;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 20px;
+            border: 1px solid #2d343c;
+        }
+
+        .input-label {
+            font-size: 12px;
+            color: #848e9c;
+            margin-bottom: 6px;
+        }
+
+        .input-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .amount-input {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            width: 70%;
+            outline: none;
+        }
+
+        .btn-max {
+            background-color: #2d343c;
+            color: #eaedd1;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Bottom Stats */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .info-label { color: #848e9c; margin-bottom: 4px; }
+        .info-val { font-weight: 600; }
+        .info-val.profit { color: #198754; }
+
+        /* Action Buttons */
+        .btn-confirm {
+            width: 100%;
+            background-color: #2d343c;
+            color: #848e9c;
+            border: none;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: not-allowed;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .btn-confirm.ready {
+            background-color: #0dcaf0;
+            color: #000000;
+            cursor: pointer;
+        }
+
+
+        /* Screen 2: Active Trading View */
+        #trading-view-screen {
+            display: none;
+            text-align: center;
+        }
+
+        .success-toast {
+            background-color: rgba(25, 135, 84, 0.15);
+            color: #198754;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* Circular Countdown Progress */
+        .timer-container {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 30px auto;
+        }
+
+        .timer-svg {
+            transform: rotate(-90deg);
+            width: 160px;
+            height: 160px;
+        }
+
+        .timer-bg {
+            fill: none;
+            stroke: #21262c;
+            stroke-width: 8;
+        }
+
+        .timer-progress {
+            fill: none;
+            stroke: #0dcaf0;
+            stroke-width: 8;
+            stroke-dasharray: 440;
+            stroke-dashoffset: 0;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear;
+        }
+
+        .timer-text-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .timer-seconds {
+            font-size: 32px;
+            font-weight: bold;
+        }
+
+        .timer-label {
+            font-size: 11px;
+            color: #848e9c;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        /* Dashboard Parameters */
+        .dash-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            background-color: #1e2329;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: left;
+            margin-bottom: 25px;
+        }
+
+        .dash-label {
+            font-size: 13px;
+            color: #848e9c;
+            margin-bottom: 4px;
+        }
+
+        .dash-val {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .text-up { color: #198754; }
+        .text-down { color: #dc3545; }
+
+        .btn-continue {
+            width: 100%;
+            background-color: #0dcaf0;
+            color: #000000;
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* ------------------ MODAL STYLE (RESULT DIALOG) ------------------ */
+        .modal-overlay {
+            display: none; /* Hidden by default */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(11, 14, 17, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background-color: #161a1e;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 16px;
+            border: 1px solid #2d343c;
+            padding: 30px 24px 24px 24px;
+            position: relative;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: none;
+            border: none;
+            color: #848e9c;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 24px;
+        }
+
+        .modal-pl-label {
+            font-size: 14px;
+            color: #848e9c;
+            margin-bottom: 6px;
+        }
+
+        .modal-pl-val {
+            font-size: 38px;
+            font-weight: bold;
+            margin-bottom: 24px;
+        }
+
+        .modal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            row-gap: 20px;
+            column-gap: 10px;
+            text-align: left;
+            margin-bottom: 30px;
+            border-top: 1px solid #21262c;
+            padding-top: 20px;
+        }
+
+        .modal-grid-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-grid-lbl {
+            font-size: 13px;
+            color: #848e9c;
+            margin-bottom: 4px;
+        }
+
+        .modal-grid-val {
+            font-size: 15px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .modal-btn {
+            width: 100%;
+            background-color: #00a6f5;
+            color: #ffffff;
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .modal-btn:hover {
+            background-color: #008cd1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="trading-container">
+    
+    <!-- SCREEN 1: SETUP WORKSPACE -->
+    <div id="setup-screen">
+        <!-- Direction Choice -->
+        <div class="direction-buttons">
+            <button class="btn-dir btn-up" onclick="selectDirection('UP')">Up</button>
+            <button class="btn-dir btn-down" onclick="selectDirection('DOWN')">Down</button>
+        </div>
+
+        <!-- Custom Time Frame Grid -->
+        <div class="time-grid">
+            <div class="time-card active" onclick="selectTime(this, 60, 20, 100, 0.02)">
+                <div class="time-val">60 s</div>
+                <div class="time-ror">ROR:20.00%</div>
+            </div>
+            <div class="time-card" onclick="selectTime(this, 120, 30, 8000, 1.60)">
+                <div class="time-val">120 s</div>
+                <div class="time-ror">ROR:30.00%</div>
+            </div>
+            <div class="time-card" onclick="selectTime(this, 180, 40, 50000, 2.50)">
+                <div class="time-val">180 s</div>
+                <div class="time-ror">ROR:40.00%</div>
+            </div>
+            <div class="time-card" onclick="selectTime(this, 360, 50, 100000, 5.00)">
+                <div class="time-val">360 s</div>
+                <div class="time-ror">ROR:50.00%</div>
+            </div>
+            <div class="time-card" onclick="selectTime(this, 720, 60, 500000, 10.00)">
+                <div class="time-val">720 s</div>
+                <div class="time-ror">ROR:60.00%</div>
+            </div>
+        </div>
+
+        <!-- Dynamic Rule Warning Box -->
+        <div class="warning-msg" id="warning-box">Minimum required: $100</div>
+
+        <!-- Custom Input Field -->
+        <div class="input-block">
+            <div class="input-label">Amount</div>
+            <div class="input-row">
+                <input type="number" class="amount-input" id="amount-field" value="0" oninput="runCalculations()">
+                <button class="btn-max" onclick="setMaxAmount()">MAX</button>
+            </div>
+        </div>
+
+        <!-- Data Info Grid -->
+        <div class="info-grid">
+            <div>
+                <div class="info-label">Balance</div>
+                <div class="info-val" id="user-balance">310486.00</div>
+            </div>
+            <div>
+                <div class="info-label">Expected</div>
+                <div class="info-val profit" id="expected-profit">+$0.00</div>
+            </div>
+            <div>
+                <div class="info-label">Fee(usd)</div>
+                <div class="info-val" id="fee-display">$0.02</div>
+            </div>
+        </div>
+
+        <button class="btn-confirm" id="action-confirm-btn" onclick="executeTrade()">Confirm</button>
+    </div>
+
+
+    <!-- SCREEN 2: LIVE RUNNING TRADING VIEW -->
+    <div id="trading-view-screen">
+        <div class="success-toast">Trade placed successfully!</div>
+
+        <!-- SVG Ring Animation -->
+        <div class="timer-container">
+            <svg class="timer-svg">
+                <circle class="timer-bg" cx="80" cy="80" r="70"></circle>
+                <circle class="timer-progress" id="progress-ring" cx="80" cy="80" r="70"></circle>
+            </svg>
+            <div class="timer-text-box">
+                <div class="timer-seconds" id="countdown-text">60</div>
+                <div class="timer-label" id="ror-label">ROR:20%</div>
+            </div>
+        </div>
+
+        <!-- Active Order Parameters -->
+        <div class="dash-grid">
+            <div>
+                <div class="dash-label">Amount</div>
+                <div class="dash-val" id="dash-amount">$0.00</div>
+            </div>
+            <div>
+                <div class="dash-label">Profit/Loss</div>
+                <div class="dash-val text-up" id="dash-expected">+$0.00</div>
+            </div>
+            <div>
+                <div class="dash-label">Fee(Usd)</div>
+                <div class="dash-val" id="dash-fee">$0.00</div>
+            </div>
+            <div>
+                <div class="dash-label">Type</div>
+                <div class="dash-val" id="dash-type">UP</div>
+            </div>
+        </div>
+
+        <button class="btn-continue" onclick="resetToMainScreen()">Continue</button>
+    </div>
+
+</div>
+
+<!-- SCREEN 3: OVERLAY POPUP MODAL (RESULT SCREEN) -->
+<div class="modal-overlay" id="result-modal">
+    <div class="modal-content">
+        <button class="modal-close" onclick="closeModal()">×</button>
+        <div class="modal-title">Trade Result</div>
+        
+        <div class="modal-pl-label">Profit/Loss</div>
+        <div class="modal-pl-val text-up" id="modal-pl-display">+$20.00</div>
+
+        <div class="modal-grid">
+            <div class="modal-grid-item">
+                <div class="modal-grid-lbl">Symbol</div>
+                <div class="modal-grid-val">LTC/USD</div>
+            </div>
+            <div class="modal-grid-item">
+                <div class="modal-grid-lbl">Direction</div>
+                <div class="modal-grid-val text-up" id="modal-direction-display">UP</div>
+            </div>
+            <div class="modal-grid-item">
+                <div class="modal-grid-lbl">Open Price</div>
+                <div class="modal-grid-val" id="modal-open-price">45.34</div>
+            </div>
+            <div class="modal-grid-item">
+                <div class="modal-grid-lbl">Closed Price</div>
+                <div class="modal-grid-val" id="modal-close-price">45.36</div>
+            </div>
+        </div>
+
+        <button class="modal-btn" onclick="closeModal()">Continue</button>
+    </div>
+</div>
+
+<script>
+    // Configuration Variables
+    let walletBalance = 310486.00;
+    
+    // --- नाफा वा घाटा नियन्त्रण गर्ने रिएबल ---
+    let traderControl = "profit"; // "profit" अथवा "loss" राख्नुहोस्
+
+    // Default Selected Rule State
+    let selectedDirection = null;
+    let selectedDuration = 60;
+    let selectedRor = 20;
+    let selectedMinLimit = 100;
+    let selectedFee = 0.02;
+    
+    let timerInterval = null;
+
+    // Component Bindings
+    const amountInput = document.getElementById('amount-field');
+    const warningBox = document.getElementById('warning-box');
+    const expectedProfitText = document.getElementById('expected-profit');
+    const feeDisplayText = document.getElementById('fee-display');
+    const confirmBtn = document.getElementById('action-confirm-btn');
+    const balanceText = document.getElementById('user-balance');
+
+    // Handle Direction Pick (Locks Mutually)
+    function selectDirection(dir) {
+        selectedDirection = dir;
+        document.querySelector('.btn-up').classList.remove('selected');
+        document.querySelector('.btn-down').classList.remove('selected');
+
+        if(dir === 'UP') {
+            document.querySelector('.btn-up').classList.add('selected');
+        } else {
+            document.querySelector('.btn-down').classList.add('selected');
+        }
+        runCalculations();
+    }
+
+    // Handle Card Configurations Switch
+    function selectTime(element, duration, ror, minLimit, fee) {
+        document.querySelectorAll('.time-card').forEach(c => c.classList.remove('active'));
+        element.classList.add('active');
+
+        selectedDuration = duration;
+        selectedRor = ror;
+        selectedMinLimit = minLimit;
+        selectedFee = fee;
+
+        warningBox.textContent = `Minimum required: $${minLimit}`;
+        feeDisplayText.textContent = `$${fee.toFixed(2)}`;
+        
+        runCalculations();
+    }
+
+    // Set Max Amount bound safely
+    function setMaxAmount() {
+        amountInput.value = Math.floor(walletBalance);
+        runCalculations();
+    }
+
+    // Form Validation Rules Engineering
+    function runCalculations() {
+        const enteredAmount = parseFloat(amountInput.value) || 0;
+
+        if (enteredAmount >= selectedMinLimit) {
+            const outputProfit = (enteredAmount * (selectedRor / 100)).toFixed(2);
+            expectedProfitText.textContent = `+$${outputProfit}`;
+            warningBox.style.display = 'none';
+        } else {
+            expectedProfitText.textContent = '+$0.00';
+            if (enteredAmount > 0) {
+                warningBox.style.display = 'block';
+            } else {
+                warningBox.style.display = 'none';
+            }
+        }
+
+        // Validate complete system capability status to proceed
+        if (enteredAmount >= selectedMinLimit && enteredAmount <= walletBalance && selectedDirection !== null) {
+            confirmBtn.classList.add('ready');
+        } else {
+            confirmBtn.classList.remove('ready');
+        }
+    }
+
+    // Initialize Animated Circular Countdown view on confirmation
+    function executeTrade() {
+        const finalAmount = parseFloat(amountInput.value) || 0;
+        
+        if (finalAmount < selectedMinLimit || finalAmount > walletBalance || selectedDirection === null) return;
+
+        // Deduct from Balance metrics
+        walletBalance = walletBalance - finalAmount - selectedFee;
+        balanceText.textContent = walletBalance.toFixed(2);
+
+        // Inject specs data onto dashboard views
+        document.getElementById('dash-amount').textContent = `$${finalAmount.toFixed(2)}`;
+        document.getElementById('dash-fee').textContent = `$${selectedFee.toFixed(2)}`;
+        document.getElementById('dash-expected').textContent = `+$${(finalAmount * (selectedRor / 100)).toFixed(2)}`;
+        
+        const typeBadge = document.getElementById('dash-type');
+        typeBadge.textContent = selectedDirection;
+        if(selectedDirection === 'UP') {
+            typeBadge.className = "dash-val text-up";
+        } else {
+            typeBadge.className = "dash-val text-down";
+        }
+
+        document.getElementById('ror-label').textContent = `ROR:${selectedRor}.00%`;
+
+        // Switch Screens
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('trading-view-screen').style.display = 'block';
+
+        // Trigger Countdown Ring Mechanics
+        runCountdownClock(selectedDuration);
+    }
+
+    function runCountdownClock(totalSeconds) {
+        let remaining = totalSeconds;
+        const textDisplay = document.getElementById('countdown-text');
+        const ringProgress = document.getElementById('progress-ring');
+        
+        textDisplay.textContent = remaining;
+        const totalOffset = 440; // SVG perimeter bounds circle radius 70
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            remaining--;
+            textDisplay.textContent = remaining;
+
+            // Animate stroke dash property smoothly 
+            let percentageLeft = remaining / totalSeconds;
+            ringProgress.style.strokeDashoffset = totalOffset - (percentageLeft * totalOffset);
+
+            if (remaining <= 0) {
+                clearInterval(timerInterval);
+                // काउन्टडाउन सकिएपछि नतिजा देखाउने पप-अप ट्रिगर गर्छ
+                triggerTradeResult();
+            }
+        }, 1000);
+    }
+
+    // --- काउन्टडाउन सकिएपछि पप-अप नतिजा सेटअप र ट्रिगर गर्ने फंक्सन ---
+    function triggerTradeResult() {
+        const tradeAmount = parseFloat(amountInput.value) || 100;
+        const rorPercent = selectedRor;
+        const plDisplay = document.getElementById('modal-pl-display');
+        const dirDisplay = document.getElementById('modal-direction-display');
+        const openPriceDisp = document.getElementById('modal-open-price');
+        const closePriceDisp = document.getElementById('modal-close-price');
+
+        // Direction Setup
+        dirDisplay.textContent = selectedDirection;
+        if(selectedDirection === 'UP') {
+            dirDisplay.className = "modal-grid-val text-up";
+        } else {
+            dirDisplay.className = "modal-grid-val text-down";
+        }
+
+        // Open Price (Fixed mock matching your LTC/USD template)
+        const openPrice = 45.34;
+        openPriceDisp.textContent = openPrice.toFixed(2);
+
+        // Profit वा Loss परिणाम जाँच
+        if (traderControl === "profit") {
+            const profitValue = (tradeAmount * (rorPercent / 100)).toFixed(2);
+            plDisplay.textContent = `+$${profitValue}`;
+            plDisplay.className = "modal-pl-val text-up";
+            
+            // Profit हुँदा closed price बढ्छ
+            closePriceDisp.textContent = (openPrice + 0.02).toFixed(2);
+            
+            // वालेटमा नाफा जोड्ने
+            walletBalance = walletBalance + tradeAmount + parseFloat(profitValue);
+            balanceText.textContent = walletBalance.toFixed(2);
+        } else {
+            // Loss हुँदा लगानी डुब्छ
+            plDisplay.textContent = `-$${tradeAmount.toFixed(2)}`;
+            plDisplay.className = "modal-pl-val text-down";
+            
+            // Loss हुँदा closed price घट्छ
+            closePriceDisp.textContent = (openPrice - 0.04).toFixed(2);
+        }
+
+        // पप-अप देखाउने
+        document.getElementById('result-modal').style.display = 'flex';
+    }
+
+    // पप-अप बन्द गर्ने र मुख्य स्क्रिनमा फर्किने
+    function closeModal() {
+        document.getElementById('result-modal').style.display = 'none';
+        resetToMainScreen();
+    }
+
+    // Reset workflow loops back securely
+    function resetToMainScreen() {
+        clearInterval(timerInterval);
+        amountInput.value = 0;
+        selectedDirection = null;
+        if (document.querySelector('.btn-up')) document.querySelector('.btn-up').classList.remove('selected');
+        if (document.querySelector('.btn-down')) document.querySelector('.btn-down').classList.remove('selected');
+        
+        document.getElementById('trading-view-screen').style.display = 'none';
+        document.getElementById('setup-screen').style.display = 'block';
+        
+        runCalculations();
+    }
+</script>
+
+</body>
+</html>
